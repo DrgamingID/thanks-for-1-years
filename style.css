@@ -58,7 +58,7 @@ body{
   transform:rotate(1.5deg);box-shadow:5px 6px 0 rgba(0,0,0,.28);transition:transform .15s,box-shadow .15s}
 .btn-stamp:hover{transform:rotate(-1deg) translateY(-2px);box-shadow:6px 9px 0 rgba(0,0,0,.28)}
 .btn-stamp:active{transform:translateY(3px);box-shadow:1px 2px 0 rgba(0,0,0,.28)}
-.tiny-hint{margin:0;font-size:13px;opacity:.7}
+.tiny-hint{margin:0;font-size:13px;background:rgba(251,245,230,.75);padding:2px 8px}
 
 .star-button{position:absolute;width:clamp(54px,14vw,86px);aspect-ratio:1;background:#f6e9a2;
   clip-path:polygon(50% 2%,62% 33%,97% 36%,70% 57%,80% 92%,50% 72%,20% 92%,30% 57%,3% 36%,38% 33%);
@@ -77,7 +77,10 @@ body{
 .dots i{width:14px;height:14px;border:2px solid var(--ink);background:transparent;transform:rotate(var(--r,0deg));transition:background .3s,transform .3s}
 .dots i.on{background:var(--ink)}
 .dots i.now{background:var(--yellow);transform:rotate(var(--r,0deg)) scale(1.3)}
-.skip{font-size:14px;text-decoration:underline;text-underline-offset:3px;opacity:.75;padding:6px}
+.music{display:flex;align-items:center;gap:6px;font-size:12px;background:var(--paper);border:2px solid var(--ink);padding:5px 10px;box-shadow:2px 3px 0 rgba(0,0,0,.28);flex:none}
+.music .note-ico{font-size:16px;line-height:1}
+.music.off{opacity:.65}
+.music.off .note-ico{text-decoration:line-through}
 
 .note-wrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0;perspective:900px}
 .note{--r:-1.4deg;position:relative;width:min(100%,560px);background:var(--paper);padding:12px;
@@ -139,7 +142,7 @@ body{
 #gift{gap:18px}
 .gift-line{margin:0;font-family:'Playfair Display',serif;font-style:italic;font-weight:800;font-size:clamp(24px,7vw,38px);text-align:center;
   transform:rotate(-1.5deg);background:var(--paper);padding:6px 18px;box-shadow:0 8px 16px rgba(50,25,5,.3)}
-.box{position:relative;width:min(74vw,340px);aspect-ratio:480/660;max-height:60dvh;display:block;transform-origin:50% 100%;
+.box{position:relative;width:min(74vw,340px,calc(52dvh*480/660));aspect-ratio:480/660;display:block;flex:none;transform-origin:50% 100%;
   filter:drop-shadow(0 18px 14px rgba(40,18,0,.38));animation:bob 2.4s ease-in-out infinite}
 .box img{position:absolute;left:0;bottom:0;pointer-events:none}
 .box-closed{width:89.6%;transition:opacity .12s}
@@ -152,7 +155,7 @@ body{
 .box.opened .box-closed{opacity:0}
 .box.opened .box-open{animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes pop{0%{opacity:1;transform:scale(.88,.8)}55%{transform:scale(1.07,1.1)}100%{opacity:1;transform:scale(1)}}
-.gift-cue{margin:0;font-family:'Caveat Brush',cursive;font-size:clamp(24px,6.5vw,32px);transform:rotate(-3deg);animation:cue 1.4s ease-in-out infinite}
+.gift-cue{margin:10px 0 0;background:var(--paper);padding:2px 12px;box-shadow:0 4px 10px rgba(50,25,5,.3);font-family:'Caveat Brush',cursive;font-size:clamp(24px,6.5vw,32px);transform:rotate(-3deg);animation:cue 1.4s ease-in-out infinite}
 @keyframes cue{50%{transform:rotate(-3deg) translateY(-6px)}}
 #gift.leaving{opacity:0;transition:opacity 2s ease-in-out,visibility 0s 2s}
 #gift.leaving .gift-line,#gift.leaving .gift-cue{opacity:0;transition:opacity .4s}
@@ -209,8 +212,35 @@ body{
 @media (max-height:560px){
   .note-text{min-height:calc(1.5em*3)}
   .gift-line{font-size:22px}
-  .box{max-height:50dvh}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ---------- untaian tali + foto (latar) ---------- */
+#garland{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;transition:opacity .6s}
+#garland.hide{opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+#garland.hide *{animation-play-state:paused!important}
+.strand{position:absolute;top:-4vh;height:112dvh;width:2px;margin-left:-1px;transform-origin:50% 0;
+  background:linear-gradient(#5b3d22,#7a5632);box-shadow:1px 0 0 rgba(255,235,200,.25);
+  animation:strandsway var(--sw,5s) ease-in-out var(--swd,0s) infinite alternate}
+.strand::before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:6px;
+  background:repeating-linear-gradient(to bottom,transparent 0 78px,#3f2915 78px 83px);border-radius:3px;opacity:.55}
+@keyframes strandsway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+.hang{position:absolute;left:0;top:0;width:0;height:0;animation:fall var(--dur,24s) linear var(--delay,0s) infinite}
+@keyframes fall{from{transform:translateY(-34dvh)}to{transform:translateY(112dvh)}}
+.sw{position:absolute;left:calc(var(--pw)/-2);top:0;width:var(--pw);transform-origin:50% 0;
+  animation:photoswing var(--swing,4s) ease-in-out var(--swingd,0s) infinite alternate}
+@keyframes photoswing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.pin{position:absolute;left:50%;top:-12px;width:11px;height:26px;margin-left:-5.5px;z-index:3;border-radius:3px;
+  background:linear-gradient(90deg,#c9a06a,#a67a43 55%,#8a6232);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.pin::after{content:"";position:absolute;left:4.5px;top:8px;width:2px;height:18px;background:rgba(60,35,10,.55)}
+.ph{position:relative;width:100%;aspect-ratio:4/5.1;transform-style:preserve-3d;perspective:700px;
+  animation:flipA var(--flip,12s) ease-in-out var(--flipd,0s) infinite}
+.hang[data-dir="b"] .ph{animation-name:flipB}
+@keyframes flipA{0%,26%{transform:rotateY(0)}40%,60%{transform:rotateY(180deg)}74%,100%{transform:rotateY(360deg)}}
+@keyframes flipB{0%,26%{transform:rotateY(0)}40%,60%{transform:rotateY(-180deg)}74%,100%{transform:rotateY(-360deg)}}
+.face{position:absolute;inset:0;background:#fbf5e6;padding:5px 5px 20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 6px 12px rgba(50,25,5,.35);}
+.face.b{transform:rotateY(180deg)}
+.face img{width:100%;height:100%;object-fit:cover;display:block;background:#d9cdb5}

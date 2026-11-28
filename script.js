@@ -68,13 +68,63 @@ TILES.forEach((t, i) => {
   });
   ransom.appendChild(el);
 });
-$('#btnStart').addEventListener('click', () => { show('letter'); startLetter(); });
+$('#btnStart').addEventListener('click', () => { show('letter'); musicStart(); startLetter(); });
+
+/* ---------- musik (pakai WebAudio supaya volume bisa diatur juga di iPhone) ---------- */
+const bgm = new Audio('assets/lagu.mp3');
+bgm.loop = true; bgm.preload = 'auto';
+const BASE_VOL = 0.85;
+let actx = null, gain = null, level = BASE_VOL, userMuted = store.get('mute') === '1';
+const btnMusic = $('#btnMusic');
+function paintMusicBtn() {
+  btnMusic.setAttribute('aria-pressed', String(userMuted));
+  btnMusic.classList.toggle('off', userMuted);
+  $('#musicLabel').textContent = userMuted ? 'musik mati' : 'musik nyala';
+}
+paintMusicBtn();
+function ramp(sec) {
+  const target = userMuted ? 0 : level;
+  if (gain) {
+    const t = actx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(target, t + Math.max(0.02, sec));
+  } else bgm.volume = target;
+}
+function setLevel(v, sec = 1.2) { level = v; ramp(sec); }
+function musicStart() {
+  if (!actx) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      actx = new AC(); gain = actx.createGain();
+      actx.createMediaElementSource(bgm).connect(gain); gain.connect(actx.destination);
+      gain.gain.value = userMuted ? 0 : BASE_VOL;
+    } catch (e) { actx = null; gain = null; }
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+  bgm.currentTime = 0; level = BASE_VOL; ramp(0.05);
+  bgm.play().catch(() => {});
+}
+function musicStop(sec = 2) {
+  setLevel(0, sec);
+  setTimeout(() => { if (level === 0) bgm.pause(); }, sec * 1000 + 100);
+}
+// makin dekat ke akhir surat, makin kecil
+function volForIndex(i) { return total > 1 ? BASE_VOL * (1 - 0.88 * i / (total - 1)) : BASE_VOL; }
+btnMusic.addEventListener('click', () => {
+  userMuted = !userMuted; store.set('mute', userMuted ? '1' : '0'); paintMusicBtn(); ramp(0.3);
+  if (!userMuted && bgm.paused && level > 0) bgm.play().catch(() => {});
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) bgm.pause(); else if (level > 0 && !screens.intro.classList.contains('active')) bgm.play().catch(() => {});
+});
 
 /* ---------- 2. surat bertahap ---------- */
 const note = $('#note'), noteText = $('#noteText'), typedEl = $('.typed', noteText), restEl = $('.rest', noteText);
 const btnNext = $('#btnNext'), btnNextLabel = $('#btnNextLabel'), btnPrev = $('#btnPrev'), fill = $('.fill', btnNext);
 const autoToggle = $('#autoToggle'), stampEl = $('#stamp');
 const total = CONFIG.messages.length;
+let lastNav = 0, lastFinish = 0;
 let idx = 0, typing = false, typeTimer = 0, autoTimer = 0, busy = false;
 
 autoToggle.checked = store.get('auto') === null ? CONFIG.autoDefault : store.get('auto') === '1';
@@ -111,7 +161,8 @@ function finishTyping() {
   clearTimeout(typeTimer);
   const m = CONFIG.messages[idx];
   typedEl.textContent = m.t; restEl.textContent = '';
-  typing = false; note.classList.add('done');
+  typing = false; lastFinish = Date.now(); note.classList.add('done');
+  if (idx === total - 1) setLevel(0, 6);   // di kalimat terakhir, musik memudar sampai hilang
   btnNext.classList.remove('typing'); btnNext.classList.add('ready');
   btnNextLabel.textContent = idx === total - 1 ? 'Buka kejutan' : 'Lanjut';
   if (autoToggle.checked) { btnNext.classList.remove('ready'); scheduleAuto(); }
@@ -127,7 +178,7 @@ function typeLoop(pos) {
 }
 async function showMessage(i, instant = false, fresh = false) {
   busy = true; cancelAuto(); clearTimeout(typeTimer);
-  idx = i;
+  idx = i; lastNav = Date.now(); setLevel(volForIndex(i), 1.5);
   const m = CONFIG.messages[i];
   note.classList.remove('done');
   note.classList.remove('in'); note.classList.add('out');
@@ -151,14 +202,15 @@ function startLetter() { showMessage(0, false, true); }
 function next() {
   if (busy) return;
   if (typing) return finishTyping();
+  const now = Date.now();
+  if (now - lastNav < 800 || now - lastFinish < 400) return;   // anti spam
   if (idx >= total - 1) return goGift();
   showMessage(idx + 1);
 }
-function prev() { if (busy || idx === 0) return; showMessage(idx - 1, true); }
+function prev() { if (busy || idx === 0 || Date.now() - lastNav < 800) return; showMessage(idx - 1, true); }
 btnNext.addEventListener('click', next);
 btnPrev.addEventListener('click', prev);
 note.addEventListener('click', () => { if (typing && !busy) finishTyping(); });
-$('#btnSkip').addEventListener('click', () => { cancelAuto(); clearTimeout(typeTimer); goGift(); });
 addEventListener('keydown', e => {
   if (!screens.letter.classList.contains('active') || e.target.closest('input')) return;
   if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
@@ -169,7 +221,8 @@ addEventListener('keydown', e => {
 const box = $('#box');
 let opened = false;
 function goGift() {
-  cancelAuto(); clearTimeout(typeTimer);
+  if (screens.gift.classList.contains('active')) return;
+  cancelAuto(); clearTimeout(typeTimer); musicStop(1.5);
   resetGift(); show('gift');
 }
 function resetGift() {
@@ -196,6 +249,7 @@ box.addEventListener('click', async () => {
   screens.gift.classList.add('leaving');
   await wait(2100);
   screens.gift.classList.remove('active', 'leaving', 'opening');
+  garland.classList.add('hide');
 });
 
 /* ---------- 4. bingkai ---------- */
@@ -219,6 +273,17 @@ function enterBoard() {
   show('board');   // gift tetap aktif di atasnya, lalu memudar
   screens.gift.classList.add('active');
   setTimeout(() => burst(innerWidth / 2, innerHeight * 0.3, 70, { spread: 1.4, power: 9, up: false, rain: true }), 1400);
+  // di layar sempit: geser papan sekali sebagai petunjuk bahwa papannya bisa digeser
+  setTimeout(() => {
+    if (moved || W <= innerWidth + 120 || !boardEl.classList.contains('active')) return;
+    const x0 = px, amp = Math.min(90, (W - innerWidth) / 2 - 10), t0 = performance.now(), dur = 1800;
+    (function step(t) {
+      const k = Math.min(1, (t - t0) / dur);
+      if (drag || moved) return;
+      px = x0 + Math.sin(k * Math.PI * 2) * amp; clampPan(); applyPan();
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  }, 3600);
 }
 
 /* drag untuk geser (berguna di layar sempit) */
@@ -281,7 +346,7 @@ $('#btnAgain').addEventListener('click', () => {
   closeClean(); hideBubbles();
   boardEl.classList.remove('active', 'enter');
   $('#photoHint').classList.remove('gone');
-  idx = 0; show('intro');
+  idx = 0; garland.classList.remove('hide'); show('intro');
 });
 
 /* foto bersih (bingkai aja) */
@@ -360,3 +425,54 @@ function tick() {
 }
 
 show('intro');
+
+/* ---------- untaian tali + foto yang berjatuhan (latar) ---------- */
+const garland = $('#garland');
+const PHOTO_COUNT = 40;
+let photoQueue = [];
+function nextPhoto() {
+  if (!photoQueue.length) {
+    photoQueue = Array.from({ length: PHOTO_COUNT }, (_, i) => i + 1);
+    for (let i = photoQueue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [photoQueue[i], photoQueue[j]] = [photoQueue[j], photoQueue[i]]; }
+  }
+  return 'assets/memories/m' + String(photoQueue.pop()).padStart(2, '0') + '.jpg';
+}
+function buildGarland() {
+  garland.innerHTML = '';
+  const vw = innerWidth;
+  const strings = vw < 520 ? 3 : vw < 900 ? 4 : vw < 1300 ? 6 : 8;
+  const perString = vw < 520 ? 3 : 2;
+  const pw = Math.round(Math.min(150, Math.max(78, vw / (strings + 1.2) * 0.62)));
+  for (let s = 0; s < strings; s++) {
+    const str = document.createElement('div');
+    str.className = 'strand';
+    str.style.left = ((s + 0.5) / strings * 100 + (Math.random() * 3 - 1.5)) + '%';
+    str.style.setProperty('--sw', (4 + Math.random() * 3).toFixed(1) + 's');
+    str.style.setProperty('--swd', (-Math.random() * 6).toFixed(1) + 's');
+    const dur = 20 + Math.random() * 10;
+    for (let k = 0; k < perString; k++) {
+      const h = document.createElement('div');
+      h.className = 'hang';
+      h.style.setProperty('--pw', (pw * (0.85 + Math.random() * 0.3)).toFixed(0) + 'px');
+      h.style.setProperty('--dur', dur.toFixed(1) + 's');
+      h.style.setProperty('--delay', (-(k / perString) * dur - Math.random() * 2).toFixed(1) + 's');
+      h.style.setProperty('--swing', (3 + Math.random() * 5).toFixed(1) + 's');
+      h.style.setProperty('--swingd', (-Math.random() * 4).toFixed(1) + 's');
+      h.style.setProperty('--flip', (9 + Math.random() * 7).toFixed(1) + 's');
+      h.style.setProperty('--flipd', (-Math.random() * 12).toFixed(1) + 's');
+      h.dataset.dir = Math.random() < 0.5 ? 'a' : 'b';
+      h.innerHTML = '<div class="sw"><i class="pin"></i><div class="ph"><div class="face f"><img alt="" draggable="false"></div><div class="face b"><img alt="" draggable="false"></div></div></div>';
+      const imgs = h.querySelectorAll('img');
+      imgs[0].src = nextPhoto(); imgs[1].src = nextPhoto();
+      h.addEventListener('animationiteration', e => {
+        if (e.target !== h) return;
+        const im = h.querySelectorAll('img'); im[0].src = nextPhoto(); im[1].src = nextPhoto();
+      });
+      str.appendChild(h);
+    }
+    garland.appendChild(str);
+  }
+}
+buildGarland();
+let gw = innerWidth;
+addEventListener('resize', () => { if (Math.abs(innerWidth - gw) > 80) { gw = innerWidth; buildGarland(); } });
