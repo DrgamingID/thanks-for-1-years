@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b98a55">
+<title>Thanks for 1 Year · Medbrand</title>
+<meta name="description" content="Surat kecil buat Medbrand Nawasena Arunika, di ulang tahun pertamanya.">
+<meta property="og:title" content="Thanks for 1 Year · Medbrand">
+<meta property="og:description" content="Ada surat kecil dan satu kotak buat kalian.">
+<meta property="og:image" content="assets/bingkai-aja.png">
+<link rel="icon" href="assets/kotak-tutup.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Bevan&family=Caveat+Brush&family=Chonburi&family=Playfair+Display:ital,wght@1,800&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="app">
+
+  <!-- 1. PEMBUKA -->
+  <section id="intro" class="screen">
+    <div class="star-button s1" aria-hidden="true"></div>
+    <div class="star-button s2" aria-hidden="true"></div>
+
+    <div class="intro-wrap">
+      <p class="scrap scrap-top">sebuah surat kecil untuk</p>
+      <h1 class="ransom" id="ransom" aria-label="Medbrand"></h1>
+      <p class="ribbon">Nawasena Arunika</p>
+      <p class="scrap scrap-year"><span>1</span> tahun bareng</p>
+      <button class="btn-stamp" id="btnStart" type="button">Buka suratnya</button>
+      <p class="tiny-hint">(huruf-hurufnya boleh dicolek)</p>
+    </div>
+  </section>
+
+  <!-- 2. SURAT -->
+  <section id="letter" class="screen">
+    <div class="letter-top">
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <button class="skip" id="btnSkip" type="button">lewati</button>
+    </div>
+
+    <div class="note-wrap">
+      <article class="note" id="note" aria-live="polite">
+        <i class="tape t1"></i><i class="tape t2"></i>
+        <div class="note-frame">
+          <div class="note-body">
+            <div class="note-head">
+              <span id="noteNo">SURAT NO. 01</span>
+              <span id="noteOf">dari 08</span>
+            </div>
+            <p class="note-text" id="noteText"><span class="typed"></span><span class="caret"></span><span class="rest"></span></p>
+          </div>
+        </div>
+        <div class="stamp" id="stamp"></div>
+      </article>
+    </div>
+
+    <div class="controls">
+      <button class="round" id="btnPrev" type="button" aria-label="Sebelumnya">&#8592;</button>
+      <button class="btn-main" id="btnNext" type="button"><i class="fill"></i><span id="btnNextLabel">Lanjut</span></button>
+      <label class="auto" title="Lanjut sendiri setelah beberapa detik">
+        <input type="checkbox" id="autoToggle">
+        <span class="switch"></span>
+        <span class="auto-label">otomatis</span>
+      </label>
+    </div>
+  </section>
+
+  <!-- 3. KOTAK -->
+  <section id="gift" class="screen">
+    <p class="gift-line" id="giftLine">satu lagi. ketuk kotaknya.</p>
+    <button class="box" id="box" type="button" aria-label="Buka kotak hadiah">
+      <img class="box-closed" src="assets/kotak-tutup.png" alt="" draggable="false">
+      <img class="box-open" src="assets/kotak-buka.png" alt="" draggable="false">
+    </button>
+    <p class="gift-cue" id="giftCue">ketuk aku &#8593;</p>
+  </section>
+
+  <!-- 4. BINGKAI -->
+  <section id="board" class="screen">
+    <div class="pan" id="pan">
+      <div class="inner" id="inner">
+        <img class="board-img" src="assets/bingkai-zoomout.png" alt="Papan kenangan Medbrand Nawasena Arunika" draggable="false">
+        <button class="hot hot-photo" id="hotPhoto" type="button" aria-label="Lihat foto lebih dekat" style="left:28.6%;top:26.7%;width:41.2%;height:42.6%"></button>
+        <span class="photo-hint" id="photoHint">arahkan / ketuk fotonya</span>
+      </div>
+    </div>
+    <button class="again" id="btnAgain" type="button">&#8634; ulang dari awal</button>
+  </section>
+
+</main>
+
+<!-- foto bersih -->
+<div id="clean" aria-hidden="true">
+  <div class="clean-card" id="cleanCard">
+    <img src="assets/bingkai-aja.png" alt="Foto bersama Medbrand Nawasena Arunika" draggable="false">
+    <p class="clean-caption" id="cleanCaption">Medbrand · Nawasena Arunika · 1 tahun</p>
+  </div>
+</div>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="script.js"></script>
+</body>
+</html>
